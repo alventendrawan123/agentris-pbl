@@ -1,0 +1,244 @@
+openapi: 3.0.3
+info:
+  title: Agentris Catalog Service
+  version: 1.0.0
+  description: |
+    Katalog menu & harga warung Soto Bathok Pak Tris (domain capstone Agentris).
+    Sumber kebenaran harga yang dipakai sales-service saat mencatat penjualan.
+    Diakses klien melalui API Gateway dengan prefix `/api/catalog`.
+servers:
+  - url: http://localhost:8080/api/catalog
+    description: Lewat API Gateway (Nginx)
+  - url: http://catalog-service:3001
+    description: Jaringan internal Docker (dipanggil sales-service)
+security:
+  - bearerAuth: []
+tags:
+  - name: Menu
+paths:
+  /menus:
+    get:
+      tags: [Menu]
+      operationId: listMenus
+      summary: Daftar menu (opsional difilter id / kategori / status aktif)
+      parameters:
+        - name: ids
+          in: query
+          description: Daftar idMenu dipisah koma, mis. `M001,M012`. Dipakai sales-service untuk validasi harga.
+          style: form
+          explode: false
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 50
+            items:
+              $ref: '#/components/schemas/IdMenu'
+        - name: kategori
+          in: query
+          schema:
+            $ref: '#/components/schemas/Kategori'
+        - name: aktif
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Daftar menu
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Menu'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Menu]
+      operationId: createMenu
+      summary: Tambah menu baru (khusus owner)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuInput'
+      responses:
+        '201':
+          description: Menu dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Menu'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /menus/{idMenu}:
+    parameters:
+      - name: idMenu
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/IdMenu'
+    get:
+      tags: [Menu]
+      operationId: getMenu
+      summary: Detail satu menu
+      responses:
+        '200':
+          description: Menu ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Menu'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Menu]
+      operationId: updateMenu
+      summary: Ubah harga / status menu (khusus owner)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuPatch'
+      responses:
+        '200':
+          description: Menu diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Menu'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token dari `POST /api/auth/login` (sales-service).
+  schemas:
+    IdMenu:
+      type: string
+      pattern: '^M[0-9]{3}$'
+      example: M001
+    Kategori:
+      type: string
+      enum: [Soto, Penyetan, Nasi Goreng, Minuman, Donat]
+    Menu:
+      type: object
+      additionalProperties: false
+      required: [idMenu, namaMenu, kategori, harga, aktif, updatedAt]
+      properties:
+        idMenu:
+          $ref: '#/components/schemas/IdMenu'
+        namaMenu:
+          type: string
+          example: Soto ayam
+        kategori:
+          $ref: '#/components/schemas/Kategori'
+        harga:
+          type: integer
+          minimum: 0
+          description: Harga satuan dalam Rupiah
+          example: 10000
+        aktif:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+    MenuInput:
+      type: object
+      additionalProperties: false
+      required: [namaMenu, kategori, harga]
+      properties:
+        namaMenu:
+          type: string
+          minLength: 1
+          maxLength: 100
+        kategori:
+          $ref: '#/components/schemas/Kategori'
+        harga:
+          type: integer
+          minimum: 0
+          maximum: 10000000
+        aktif:
+          type: boolean
+          default: true
+    MenuPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        namaMenu:
+          type: string
+          minLength: 1
+          maxLength: 100
+        kategori:
+          $ref: '#/components/schemas/Kategori'
+        harga:
+          type: integer
+          minimum: 0
+          maximum: 10000000
+        aktif:
+          type: boolean
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+  responses:
+    BadRequest:
+      description: Input tidak sesuai kontrak
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Token tidak ada / tidak valid / kedaluwarsa
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Role tidak diizinkan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Data tidak ditemukan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

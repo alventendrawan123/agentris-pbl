@@ -1,0 +1,140 @@
+[
+  {
+    "idMenu": "M001",
+    "kategori": "Soto",
+    "namaMenu": "Soto ayam",
+    "harga": 10000
+  },
+  {
+    "idMenu": "M002",
+    "kategori": "Soto",
+    "namaMenu": "Soto ayam pisah",
+    "harga": 13000
+  },
+  {
+    "idMenu": "M003",
+    "kategori": "Soto",
+    "namaMenu": "Soto sapi",
+    "harga": 14000
+  },
+  {
+    "idMenu": "M004",
+    "kategori": "Soto",
+    "namaMenu": "Soto sapi pisah",
+    "harga": 16000
+  },
+  {
+    "idMenu": "M005",
+    "kategori": "Soto",
+    "namaMenu": "Soto ayam bungkus + nasi",
+    "harga": 12000
+  },
+  {
+    "idMenu": "M006",
+    "kategori": "Soto",
+    "namaMenu": "Soto daging bungkus + nasi",
+    "harga": 17000
+  },
+  {
+    "idMenu": "M007",
+    "kategori": "Penyetan",
+    "namaMenu": "Nila sambal",
+    "harga": 17000
+  },
+  {
+    "idMenu": "M008",
+    "kategori": "Penyetan",
+    "namaMenu": "Ayam sambal",
+    "harga": 17000
+  },
+  {
+    "idMenu": "M009",
+    "kategori": "Penyetan",
+    "namaMenu": "Pecel lele",
+    "harga": 13000
+  },
+  {
+    "idMenu": "M010",
+    "kategori": "Nasi Goreng",
+    "namaMenu": "Nasi goreng teri hijau",
+    "harga": 20000
+  },
+  {
+    "idMenu": "M011",
+    "kategori": "Nasi Goreng",
+    "namaMenu": "Nasi goreng telur",
+    "harga": 15000
+  },
+  {
+    "idMenu": "M012",
+    "kategori": "Minuman",
+    "namaMenu": "Teh es",
+    "harga": 3000
+  },
+  {
+    "idMenu": "M013",
+    "kategori": "Minuman",
+    "namaMenu": "Teh panas",
+    "harga": 3000
+  },
+  {
+    "idMenu": "M014",
+    "kategori": "Minuman",
+    "namaMenu": "Jeruk es",
+    "harga": 3000
+  },
+  {
+    "idMenu": "M015",
+    "kategori": "Minuman",
+    "namaMenu": "Jeruk panas",
+    "harga": 3000
+  },
+  {
+    "idMenu": "M016",
+    "kategori": "Donat",
+    "namaMenu": "Keju",
+    "harga": 7000
+  },
+  {
+    "idMenu": "M017",
+    "kategori": "Donat",
+    "namaMenu": "Choco crunchy",
+    "harga": 7000
+  },
+  {
+    "idMenu": "M018",
+    "kategori": "Donat",
+    "namaMenu": "Meses klasik",
+    "harga": 6000
+  },
+  {
+    "idMenu": "M019",
+    "kategori": "Donat",
+    "namaMenu": "Coklat kacang",
+    "harga": 6000
+  },
+  {
+    "idMenu": "M020",
+    "kategori": "Donat",
+    "namaMenu": "Coklat strawberry",
+    "harga": 6000
+  },
+  {
+    "idMenu": "M021",
+    "kategori": "Donat",
+    "namaMenu": "Tiramisu",
+    "harga": 6000
+  },
+  {
+    "idMenu": "M022",
+    "kategori": "Donat",
+    "namaMenu": "Kacang halus",
+    "harga": 6000
+  },
+  {
+    "idMenu": "M023",
+    "kategori": "Donat",
+    "namaMenu": "Donat polos / gula halus",
+    "harga": 5500
+  }
+]

@@ -1,0 +1,298 @@
+openapi: 3.0.3
+info:
+  title: Agentris Sales Service
+  version: 1.0.0
+  description: |
+    Autentikasi (JWT) dan pencatatan nota penjualan (pemasukan) warung Soto Bathok.
+    Saat `POST /sales`, harga divalidasi SINKRON ke catalog-service (dibungkus retry +
+    circuit breaker, fallback ke cache harga terakhir), lalu event `sale.recorded`
+    dikirim ASINKRON ke RabbitMQ lewat transactional outbox (lihat contracts/asyncapi.yaml).
+servers:
+  - url: http://localhost:8080/api
+    description: Lewat API Gateway (Nginx)
+  - url: http://sales-service:3002
+    description: Jaringan internal Docker
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+  - name: Penjualan
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Login dan dapatkan access token JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 150
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 100
+      responses:
+        '200':
+          description: Login berhasil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /sales:
+    post:
+      tags: [Penjualan]
+      operationId: createSale
+      summary: Catat satu nota penjualan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaleInput'
+      responses:
+        '201':
+          description: |
+            Nota tersimpan. `sumberHarga = cache` berarti catalog-service sedang tidak
+            tersedia (circuit breaker terbuka) dan harga diambil dari cache terakhir.
+          headers:
+            X-Degraded:
+              description: Bernilai `catalog-cache` jika memakai fallback.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: Menu tidak dikenal atau tidak aktif
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Catalog tidak tersedia dan harga menu belum ada di cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    get:
+      tags: [Penjualan]
+      operationId: listSales
+      summary: Daftar nota (terbaru dulu)
+      parameters:
+        - name: tanggal
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Daftar nota
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Sale'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /sales/{idTransaksi}:
+    get:
+      tags: [Penjualan]
+      operationId: getSale
+      summary: Detail satu nota
+      parameters:
+        - name: idTransaksi
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^PJ-[0-9]{6}$'
+      responses:
+        '200':
+          description: Nota ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    LoginResponse:
+      type: object
+      additionalProperties: false
+      required: [accessToken, tokenType, expiresIn, user]
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          enum: [Bearer]
+        expiresIn:
+          type: integer
+          description: Masa berlaku token (detik)
+        user:
+          type: object
+          additionalProperties: false
+          required: [id, nama, role]
+          properties:
+            id:
+              type: string
+            nama:
+              type: string
+            role:
+              type: string
+              enum: [owner, kasir]
+    NamaPembeli:
+      type: string
+      description: Kanal penjualan (sama dengan capstone)
+      enum: [Umum, GoFood, ShopeeFood]
+    SaleInput:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        tanggal:
+          type: string
+          format: date
+          description: Default hari ini (WIB)
+        namaPembeli:
+          $ref: '#/components/schemas/NamaPembeli'
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [idMenu, jumlah]
+            properties:
+              idMenu:
+                type: string
+                pattern: '^M[0-9]{3}$'
+              jumlah:
+                type: integer
+                minimum: 1
+                maximum: 100
+    SaleItem:
+      type: object
+      additionalProperties: false
+      required: [idMenu, namaMenu, jumlah, hargaSatuan, subtotal]
+      properties:
+        idMenu:
+          type: string
+        namaMenu:
+          type: string
+        jumlah:
+          type: integer
+        hargaSatuan:
+          type: integer
+        subtotal:
+          type: integer
+    Sale:
+      type: object
+      additionalProperties: false
+      required: [idTransaksi, tanggal, namaPembeli, totalTransaksi, sumberHarga, items, createdAt]
+      properties:
+        idTransaksi:
+          type: string
+          example: PJ-000001
+        tanggal:
+          type: string
+          format: date
+        namaPembeli:
+          $ref: '#/components/schemas/NamaPembeli'
+        totalTransaksi:
+          type: integer
+        sumberHarga:
+          type: string
+          enum: [catalog, cache]
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleItem'
+        createdAt:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+  responses:
+    BadRequest:
+      description: Input tidak sesuai kontrak
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Kredensial / token tidak valid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Data tidak ditemukan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooManyRequests:
+      description: Terlalu banyak percobaan login (rate limit)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

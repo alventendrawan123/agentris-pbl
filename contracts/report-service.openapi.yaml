@@ -1,0 +1,125 @@
+openapi: 3.0.3
+info:
+  title: Agentris Report Service
+  version: 1.0.0
+  description: |
+    Rekap penjualan harian (read model). Data dibangun ASINKRON dari event
+    `sale.recorded` (RabbitMQ) secara idempoten — report-service tidak pernah
+    memanggil sales-service secara langsung. Menjawab kebutuhan capstone
+    PB-01 (total pemasukan) dan PB-05 (menu terlaris).
+servers:
+  - url: http://localhost:8080/api
+    description: Lewat API Gateway (Nginx)
+  - url: http://report-service:3003
+    description: Jaringan internal Docker
+security:
+  - bearerAuth: []
+paths:
+  /reports/daily:
+    get:
+      operationId: getDailyReport
+      summary: Rekap penjualan satu hari
+      parameters:
+        - name: tanggal
+          in: query
+          description: Default hari ini (WIB)
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Rekap harian
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    DailyReport:
+      type: object
+      additionalProperties: false
+      required: [tanggal, totalPemasukan, jumlahTransaksi, rataRataPerNota, perKanal, menuTerlaris, diperbaruiPada]
+      properties:
+        tanggal:
+          type: string
+          format: date
+        totalPemasukan:
+          type: integer
+          description: PB-01 — total pemasukan (Rupiah)
+        jumlahTransaksi:
+          type: integer
+        rataRataPerNota:
+          type: integer
+        perKanal:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [namaPembeli, totalPemasukan, jumlahTransaksi]
+            properties:
+              namaPembeli:
+                type: string
+                enum: [Umum, GoFood, ShopeeFood]
+              totalPemasukan:
+                type: integer
+              jumlahTransaksi:
+                type: integer
+        menuTerlaris:
+          type: array
+          description: PB-05 — maksimal 10 menu, urut jumlah terjual
+          items:
+            type: object
+            additionalProperties: false
+            required: [idMenu, namaMenu, jumlahTerjual, pendapatan]
+            properties:
+              idMenu:
+                type: string
+              namaMenu:
+                type: string
+              jumlahTerjual:
+                type: integer
+              pendapatan:
+                type: integer
+        diperbaruiPada:
+          type: string
+          format: date-time
+          nullable: true
+          description: Waktu event terakhir diproses untuk tanggal ini
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+  responses:
+    BadRequest:
+      description: Input tidak sesuai kontrak
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Token tidak valid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

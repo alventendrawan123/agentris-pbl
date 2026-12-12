@@ -1,0 +1,5 @@
+node_modules/
+coverage/
+.env
+*.log
+docs/k6-summary.json.tmp

@@ -1,0 +1,56 @@
+asyncapi: 2.6.0
+info:
+  title: Agentris Sales Events
+  version: 1.0.0
+  description: |
+    Kontrak komunikasi asinkron antar-service lewat RabbitMQ.
+
+    Topologi:
+    - Exchange `agentris.events` (topic, durable) — sales-service mempublikasikan `sale.recorded`.
+    - Queue `report.sale-recorded` (durable) — dikonsumsi report-service.
+      Argumen: `x-dead-letter-exchange = agentris.events.dlx`.
+    - Queue `report.sale-recorded.retry` — antrean tunda (TTL) untuk retry; setelah TTL habis
+      pesan dikembalikan ke `report.sale-recorded`.
+    - Exchange `agentris.events.dlx` + queue `report.sale-recorded.dlq` — dead-letter queue
+      untuk pesan yang tetap gagal setelah batas retry.
+servers:
+  local:
+    url: amqp://rabbitmq:5672
+    protocol: amqp
+channels:
+  sale.recorded:
+    description: Routing key pada exchange `agentris.events`.
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: agentris.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishSaleRecorded
+      summary: sales-service mengirim event setelah nota tersimpan (via outbox).
+      message:
+        $ref: '#/components/messages/SaleRecorded'
+    subscribe:
+      operationId: consumeSaleRecorded
+      summary: report-service memperbarui rekap harian secara idempoten (kunci eventId).
+      message:
+        $ref: '#/components/messages/SaleRecorded'
+components:
+  messages:
+    SaleRecorded:
+      name: sale.recorded
+      contentType: application/json
+      headers:
+        type: object
+        properties:
+          traceparent:
+            type: string
+            description: W3C trace context (OpenTelemetry) agar trace tersambung lintas service
+          x-retry-count:
+            type: integer
+            description: Jumlah percobaan ulang yang sudah dilakukan consumer
+      payload:
+        $ref: './events/sale-recorded.schema.json'

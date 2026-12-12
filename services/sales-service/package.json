@@ -1,0 +1,15 @@
+{
+  "name": "sales-service",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node --require @agentris/shared/tracing src/index.js"
+  },
+  "dependencies": {
+    "axios": "^1.22.0",
+    "bcryptjs": "^3.0.3",
+    "express-rate-limit": "^8.7.6",
+    "opossum": "^10.0.0"
+  }
+}

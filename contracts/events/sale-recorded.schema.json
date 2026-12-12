@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://agentris.local/events/sale-recorded.schema.json",
+  "title": "sale.recorded",
+  "description": "Dipublikasikan sales-service setiap kali satu nota penjualan tersimpan.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "eventType", "eventVersion", "occurredAt", "data"],
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid", "description": "Kunci idempotensi di consumer" },
+    "eventType": { "const": "sale.recorded" },
+    "eventVersion": { "const": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["idTransaksi", "tanggal", "namaPembeli", "totalTransaksi", "items"],
+      "properties": {
+        "idTransaksi": { "type": "string", "pattern": "^PJ-[0-9]{6}$" },
+        "tanggal": { "type": "string", "format": "date" },
+        "namaPembeli": { "enum": ["Umum", "GoFood", "ShopeeFood"] },
+        "totalTransaksi": { "type": "integer", "minimum": 0 },
+        "sumberHarga": { "enum": ["catalog", "cache"] },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["idMenu", "namaMenu", "jumlah", "hargaSatuan", "subtotal"],
+            "properties": {
+              "idMenu": { "type": "string", "pattern": "^M[0-9]{3}$" },
+              "namaMenu": { "type": "string", "minLength": 1 },
+              "jumlah": { "type": "integer", "minimum": 1 },
+              "hargaSatuan": { "type": "integer", "minimum": 0 },
+              "subtotal": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

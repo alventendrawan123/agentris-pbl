@@ -1,0 +1,25 @@
+{
+  "name": "@agentris/shared",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "dependencies": {
+    "@opentelemetry/api": "^1.9.1",
+    "@opentelemetry/core": "^2.12.1",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.223.2",
+    "@opentelemetry/instrumentation-amqplib": "^0.70.0",
+    "@opentelemetry/instrumentation-express": "^0.71.1",
+    "@opentelemetry/instrumentation-http": "^0.223.2",
+    "@opentelemetry/instrumentation-pg": "^0.76.0",
+    "@opentelemetry/sdk-node": "^0.223.2",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "amqplib": "^2.4.4",
+    "express": "^4.22.3",
+    "express-openapi-validator": "^5.6.2",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
+    "prom-client": "^15.1.3"
+  }
+}

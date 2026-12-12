@@ -1,0 +1,9 @@
+{
+  "name": "catalog-service",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node --require @agentris/shared/tracing src/index.js"
+  }
+}
